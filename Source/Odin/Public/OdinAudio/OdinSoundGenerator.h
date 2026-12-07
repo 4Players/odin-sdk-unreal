@@ -102,10 +102,10 @@ class ODIN_API FOdinSoundGenerator : public ISoundGenerator
     /** How far behind real time CatchUpToRealTime stops, so the decoder keeps a little audio buffered. */
     static constexpr double CatchUpTargetLagSeconds = 0.03;
     /**
-     * Most audio a single CatchUpToRealTime call pops. A longer gap (like a stalled game thread) is not paid off later: the decoder drops
-     * what its jitter buffer cannot hold anyway and popping the whole gap would drain it empty.
+     * Longest gap that is caught up on, by CatchUpToRealTime and by the engine pulling again after a stall alike, so it does not matter
+     * which of them comes first after a gap; a decoder holds no more voice than that.
      */
-    static constexpr double CatchUpMaxSeconds = 1.0;
+    static constexpr double CatchUpMaxSeconds = 5.0;
 
   private:
     /**
@@ -113,6 +113,12 @@ class ODIN_API FOdinSoundGenerator : public ISoundGenerator
      * @return true if the decoder was popped
      */
     bool PopDecoder(float* OutAudio, int32 NumSamples);
+
+    /**
+     * Pops and discards whole frames from the decoder.
+     * @return Number of samples discarded
+     */
+    int32 DiscardFrames(int32 NumFrames);
 
     /** timestamp up to which audio was popped */
     double           PoppedUntilSeconds = 0.0;

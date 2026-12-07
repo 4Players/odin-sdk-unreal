@@ -52,10 +52,17 @@ int32 FOdinSoundGenerator::OnGenerateAudio(float* OutAudio, int32 NumSamples)
 {
     TRACE_CPUPROFILER_EVENT_SCOPE(OdinSoundGenerator::OnGenerateAudio)
     ODIN_LOG(VeryVerbose, "OnGenerateAudio called, requested NumSamples %d", NumSamples);
+    // the engine pulls in real time, unless its audio render stalled: the voice that arrived meanwhile is still in the decoder, which
+    // would play all of it late from here on and only slowly catch up
+    const double Now = FPlatformTime::Seconds();
+    double       Lag = 0.0;
     {
-        // the UE engine pulls in real time (no catchup)
         FScopeLock Lock(&CatchUpSection);
-        PoppedUntilSeconds = FPlatformTime::Seconds();
+        Lag                = Now - PoppedUntilSeconds;
+        PoppedUntilSeconds = Now;
+    }
+    if (Lag > CatchUpThresholdSeconds) {
+        DiscardFrames(FMath::FloorToInt32((FMath::Min(Lag, CatchUpMaxSeconds) - CatchUpTargetLagSeconds) / FrameSeconds));
     }
 
     if (!PopDecoder(OutAudio, NumSamples)) {
@@ -96,12 +103,28 @@ int32 FOdinSoundGenerator::CatchUpToRealTime(double NowSeconds)
         PoppedUntilSeconds += NumFrames * FrameSeconds;
     }
 
-    const int32 NumSamples = NumFrames * FMath::RoundToInt32(FrameSeconds * SampleRate) * ChannelCount;
+    return DiscardFrames(NumFrames);
+}
+
+int32 FOdinSoundGenerator::DiscardFrames(int32 NumFrames)
+{
+    // a second at once, which bounds the buffer
+    const int32 SamplesPerFrame = FMath::RoundToInt32(FrameSeconds * SampleRate) * ChannelCount;
+    const int32 MaxFrames       = FMath::Max(1, FMath::FloorToInt32(1.0 / FrameSeconds));
+    int32       NumDiscarded    = 0;
     FScopeLock  BufferLock(&CatchUpBufferSection);
-    if (CatchUpDiscardBuffer.Num() < NumSamples) {
-        CatchUpDiscardBuffer.SetNumUninitialized(NumSamples);
+    while (NumFrames > 0) {
+        const int32 NumSamples = FMath::Min(NumFrames, MaxFrames) * SamplesPerFrame;
+        if (CatchUpDiscardBuffer.Num() < NumSamples) {
+            CatchUpDiscardBuffer.SetNumUninitialized(NumSamples);
+        }
+        if (!PopDecoder(CatchUpDiscardBuffer.GetData(), NumSamples)) {
+            break;
+        }
+        NumDiscarded += NumSamples;
+        NumFrames -= MaxFrames;
     }
-    return PopDecoder(CatchUpDiscardBuffer.GetData(), NumSamples) ? NumSamples : 0;
+    return NumDiscarded;
 }
 
 bool FOdinSoundGenerator::PopDecoder(float* OutAudio, int32 NumSamples)
