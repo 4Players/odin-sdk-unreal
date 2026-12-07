@@ -59,6 +59,8 @@ int32 FOdinSoundGenerator::OnGenerateAudio(float* OutAudio, int32 NumSamples)
     }
 
     if (!PopDecoder(OutAudio, NumSamples)) {
+        // the engine reuses its buffer and plays what is in it, so without a decoder it has to be silence
+        FMemory::Memzero(OutAudio, NumSamples * sizeof(float));
         return NumSamples;
     }
 
