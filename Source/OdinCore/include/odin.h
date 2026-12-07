@@ -11,7 +11,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-#define ODIN_VERSION "2.2.8"
+#define ODIN_VERSION "2.2.9"
 
 /**
  * Defines standard error codes returned by ODIN functions. Non-negative values indicate success
@@ -419,7 +419,37 @@ typedef struct OdinConnectionStats {
      * Current best estimate of the connection latency (round-trip time) in milliseconds
      */
     float rtt;
+    /**
+     * Current estimate of the fraction of outgoing packets lost (0.0 to 1.0)
+     */
+    float packet_loss;
 } OdinConnectionStats;
+
+/**
+ * Statistics for the media stream processed by a decoder.
+ */
+typedef struct OdinDecoderStats {
+    /**
+     * The amount of voice packets received from the remote peer in time
+     */
+    uint64_t packets_received;
+    /**
+     * The amount of voice packets that never arrived or arrived too late
+     */
+    uint64_t packets_lost;
+    /**
+     * Current estimate of the packet interarrival jitter in milliseconds
+     */
+    float jitter;
+    /**
+     * Current delay added to playback by the jitter buffer in milliseconds
+     */
+    float delay;
+    /**
+     * Current estimate of the fraction of voice packets lost (0.0 to 1.0)
+     */
+    float packet_loss;
+} OdinDecoderStats;
 
 /**
  * A 3D position to calculate the peer proximity. The coordinates are expressed as floating-point
@@ -645,7 +675,8 @@ uint32_t odin_room_get_connection_id(struct OdinRoom *room);
 
 /**
  * Retrieves detailed connection statistics for the specified room, filling the provided structure
- * with data such as the number of transmitted/received datagrams, bytes and round-trip time.
+ * with data such as the number of transmitted/received datagrams, bytes, round-trip time and the
+ * share of outgoing packets lost over the last few seconds.
  */
 enum OdinError odin_room_get_connection_stats(struct OdinRoom *room,
                                               struct OdinConnectionStats *out_stats);
@@ -713,6 +744,15 @@ enum OdinError odin_decoder_pop(struct OdinDecoder *decoder,
                                 float *out_samples,
                                 uint32_t out_samples_count,
                                 bool *out_is_silent);
+
+/**
+ * Retrieves statistics for the media stream processed by the specified decoder, filling the
+ * provided structure with data such as the number of received/lost voice packets, the jitter
+ * of their arrival and the current delay of the jitter buffer. The jitter is measured between
+ * calls to `odin_decoder_push`, so datagrams should be pushed as soon as they arrive.
+ */
+enum OdinError odin_decoder_get_stats(struct OdinDecoder *decoder,
+                                      struct OdinDecoderStats *out_stats);
 
 /**
  * Returns a bitmask indicating the channels on which the most recently pushed voice packet
