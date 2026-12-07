@@ -107,6 +107,10 @@ TArray<OdinDecoder*> FOdinDatagramProcessingThread::GetDecodersByPeer(uint32 Pee
 void FOdinDatagramProcessingThread::HandleDatagram(OdinRoom* RoomHandle, uint32 PeerId, uint64 ChannelMask, uint32 SsrcId, TArray<uint8>&& Datagram)
 {
     TRACE_CPUPROFILER_EVENT_SCOPE(FOdinDatagramProcessingThread::HandleDatagram)
+    // the thread starts with the first linked decoder; until then nothing takes the datagrams and the queue would only grow
+    if (!bIsRunning) {
+        return;
+    }
     FOdinDatagramEvent EventData =
         FOdinDatagramEvent{.Handle = RoomHandle, .PeerId = PeerId, .ChannelMask = ChannelMask, .SsrcId = SsrcId, .Datagram = MoveTemp(Datagram)};
 
