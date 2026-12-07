@@ -115,7 +115,7 @@ class ODIN_API UOdinCallbackEffect : public UOdinCustomEffect
     /** Queues a block and writes the due one back; audio thread. */
     void ExchangeBlock(const TArrayView<float>& Samples, bool& bIsSilent);
     /** Processes the oldest pending block; worker thread. */
-    void ProcessNextBlock();
+    void ProcessQueuedBlocks();
     /** Takes a free block or creates one; QueueSection must be held. */
     FBlock* AcquireBlock();
     /** Removes the oldest block from the queue; QueueSection must be held. */
@@ -131,7 +131,9 @@ class ODIN_API UOdinCallbackEffect : public UOdinCustomEffect
     /** Queued blocks, oldest first */
     TArray<FBlock*, TInlineAllocator<16>> Queue;
     /** Blocks the output lags behind the input */
-    int32  DelayBlocks     = 1;
+    int32 DelayBlocks = 1;
+    /** A worker task is launched or running and takes the pending blocks; guarded by QueueSection */
+    bool   bWorkerQueued   = false;
     double LastCallSeconds = 0.0;
 
     FCriticalSection ProcessSection;

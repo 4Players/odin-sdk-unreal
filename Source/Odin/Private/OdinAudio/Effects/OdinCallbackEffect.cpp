@@ -37,6 +37,7 @@ void UOdinCallbackEffect::ExchangeBlock(const TArrayView<float> &Samples, bool &
     const int32  MaxDelayBlocks = FMath::Max(1, FMath::FloorToInt32(MaxDelay / BlockSeconds + 0.001f));
     const double Now            = FPlatformTime::Seconds();
     bool         bOutputSilence = true;
+    bool         bLaunchWorker  = false;
     {
         // this runs on an audio thread: only bookkeeping and copies here, ProcessSamples runs on the worker
         FScopeLock Lock(&QueueSection);
@@ -86,6 +87,13 @@ void UOdinCallbackEffect::ExchangeBlock(const TArrayView<float> &Samples, bool &
                 DropOldestBlock();
             }
         }
+
+        // a single worker takes the queued blocks: a task for every block would pile up without limit while processing is slower than
+        // real time, as dropping a block does not remove its task
+        if (!bWorkerQueued) {
+            bWorkerQueued = true;
+            bLaunchWorker = true;
+        }
     }
 
     if (bOutputSilence) {
@@ -93,38 +101,44 @@ void UOdinCallbackEffect::ExchangeBlock(const TArrayView<float> &Samples, bool &
         bIsSilent = true;
     }
 
-    Pipe.Launch(TEXT("OdinCallbackEffect"), [this]() { ProcessNextBlock(); });
+    if (bLaunchWorker) {
+        Pipe.Launch(TEXT("OdinCallbackEffect"), [this]() { ProcessQueuedBlocks(); });
+    }
 }
 
-void UOdinCallbackEffect::ProcessNextBlock()
+void UOdinCallbackEffect::ProcessQueuedBlocks()
 {
-    TRACE_CPUPROFILER_EVENT_SCOPE(UOdinCallbackEffect::ProcessNextBlock);
+    TRACE_CPUPROFILER_EVENT_SCOPE(UOdinCallbackEffect::ProcessQueuedBlocks);
 
-    FBlock *Block = nullptr;
-    {
-        FScopeLock Lock(&QueueSection);
-        for (FBlock *Queued : Queue) {
-            if (Queued->State == EBlockState::Pending) {
-                Block = Queued;
-                break;
+    for (;;) {
+        FBlock *Block = nullptr;
+        {
+            FScopeLock Lock(&QueueSection);
+            for (FBlock *Queued : Queue) {
+                if (Queued->State == EBlockState::Pending) {
+                    Block = Queued;
+                    break;
+                }
             }
+            if (Block == nullptr) {
+                // cleared under the lock a new block is queued with, so that block launches the next worker
+                bWorkerQueued = false;
+                return;
+            }
+            Block->State = EBlockState::Processing;
         }
-        if (Block == nullptr) {
-            return;
+
+        // the worker owns Processed while the block is processing; Original does not change while the block is queued
+        Block->Processed        = Block->Original;
+        Block->bProcessedSilent = Block->bOriginalSilent;
+        ProcessSamples(MakeArrayView(Block->Processed), Block->bProcessedSilent);
+
+        FScopeLock Lock(&QueueSection);
+        if (Block->State == EBlockState::Dropped) {
+            ReleaseBlock(Block);
+        } else {
+            Block->State = EBlockState::Done;
         }
-        Block->State = EBlockState::Processing;
-    }
-
-    // the worker owns Processed while the block is processing; Original does not change while the block is queued
-    Block->Processed        = Block->Original;
-    Block->bProcessedSilent = Block->bOriginalSilent;
-    ProcessSamples(MakeArrayView(Block->Processed), Block->bProcessedSilent);
-
-    FScopeLock Lock(&QueueSection);
-    if (Block->State == EBlockState::Dropped) {
-        ReleaseBlock(Block);
-    } else {
-        Block->State = EBlockState::Done;
     }
 }
 
