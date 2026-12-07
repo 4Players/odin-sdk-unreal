@@ -54,12 +54,15 @@ void UOdinCloneEffect::DispatchClone(UOdinCloneEffect *Self, const TArrayView<fl
     bool        bQueueDelivery  = false;
     {
         FScopeLock Lock(&Self->PendingSection);
+        // nothing more fits: deliver what is held, also below the interval, which may not be reachable in whole blocks
+        bool bFull = false;
         if (Self->PendingSamples.Num() + Samples.Num() > MaxSamples) {
             Self->DroppedSamples += Samples.Num();
+            bFull = true;
         } else {
             Self->PendingSamples.Append(Samples.GetData(), Samples.Num());
         }
-        if (!Self->bDeliveryQueued && !Self->PendingSamples.IsEmpty() && Self->PendingSamples.Num() >= IntervalSamples) {
+        if (!Self->bDeliveryQueued && !Self->PendingSamples.IsEmpty() && (bFull || Self->PendingSamples.Num() >= IntervalSamples)) {
             Self->bDeliveryQueued = true;
             bQueueDelivery        = true;
         }
