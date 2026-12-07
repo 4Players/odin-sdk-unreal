@@ -1,9 +1,8 @@
 {
 	"FileVersion": 2,
-	
-	"Version": 1003,
+	"Version": 1009,
 	"PlatformAllowList": [ "Win64", "Mac", "IOS", "Linux", "LinuxArm64", "Android" ],
-	"VersionName": "20208.2.0",
+	"VersionName": "20209.0.0",
 	"FriendlyName": "4Players ODIN",
 	"Description": "Unreal integration plugin to integrate real-time chat technology into your game",
 	"Category": "Audio",
