@@ -134,6 +134,16 @@ class ODIN_API UOdinDecoder : public UObject
               Category = "Odin|Audio Pipeline")
     int64 GetActiveChannelMask() const;
 
+    /**
+     * Retrieves statistics for the media stream processed by the decoder: the number of received and lost voice packets, the jitter of
+     * their arrival and the current delay of the jitter buffer.
+     * @remarks The jitter is measured between the pushes of datagrams, so datagrams should be pushed as soon as they arrive.
+     * @remarks Returns zeroed stats if the decoder is invalid or no packet has been processed yet.
+     */
+    UFUNCTION(BlueprintPure, meta = (DisplayName = "Get Decoder Stats", ToolTip = "Gets packet loss, jitter and delay of the stream of a decoder"),
+              Category = "Odin|Audio Pipeline")
+    FOdinDecoderStats GetStats() const;
+
     UFUNCTION(BlueprintPure, meta = (DisplayName = "Get Positions", ToolTip = "Get the positions registered in the decoder"), Category = "Odin|Audio Pipeline")
     TArray<FOdinPosition> GetPositions(FOdinChannelMask ChannelMask) const;
     /**

@@ -310,6 +310,7 @@ struct ODIN_API FOdinConnectionStats {
             .udp_rx_datagrams = (uint64)UdpRxDatagrams,
             .udp_rx_bytes     = (uint64)UdpRxBytes,
             .rtt              = Rtt,
+            .packet_loss      = PacketLoss,
         };
     }
 
@@ -321,6 +322,7 @@ struct ODIN_API FOdinConnectionStats {
         UdpRxDatagrams = (int64)stats->udp_rx_datagrams;
         UdpRxBytes     = (int64)stats->udp_rx_bytes;
         Rtt            = stats->rtt;
+        PacketLoss     = stats->packet_loss;
 
         return this;
     }
@@ -332,6 +334,7 @@ struct ODIN_API FOdinConnectionStats {
         UdpRxDatagrams = (int64)stats.udp_rx_datagrams;
         UdpRxBytes     = (int64)stats.udp_rx_bytes;
         Rtt            = stats.rtt;
+        PacketLoss     = stats.packet_loss;
     }
 
     /**
@@ -359,6 +362,55 @@ struct ODIN_API FOdinConnectionStats {
      */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Round-Trip-Time"), Category = "Odin")
     float Rtt = 0;
+    /**
+     * Current estimate of the fraction of outgoing packets lost (0.0 to 1.0)
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Packet Loss"), Category = "Odin")
+    float PacketLoss = 0;
+};
+
+/**
+ * Statistics for the media stream processed by a decoder.
+ */
+USTRUCT(BlueprintType)
+struct ODIN_API FOdinDecoderStats {
+    GENERATED_BODY()
+
+    FOdinDecoderStats() = default;
+    FOdinDecoderStats(const OdinDecoderStats &stats)
+    {
+        PacketsReceived = (int64)stats.packets_received;
+        PacketsLost     = (int64)stats.packets_lost;
+        Jitter          = stats.jitter;
+        Delay           = stats.delay;
+        PacketLoss      = stats.packet_loss;
+    }
+
+    /**
+     * The amount of voice packets received from the remote peer in time
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Packets Received"), Category = "Odin")
+    int64 PacketsReceived = 0;
+    /**
+     * The amount of voice packets that never arrived or arrived too late
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Packets Lost"), Category = "Odin")
+    int64 PacketsLost = 0;
+    /**
+     * Current estimate of the packet interarrival jitter in milliseconds
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Jitter"), Category = "Odin")
+    float Jitter = 0;
+    /**
+     * Current delay added to playback by the jitter buffer in milliseconds
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Delay"), Category = "Odin")
+    float Delay = 0;
+    /**
+     * Current estimate of the fraction of voice packets lost (0.0 to 1.0)
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Packet Loss"), Category = "Odin")
+    float PacketLoss = 0;
 };
 
 UENUM(BlueprintType)

@@ -206,6 +206,19 @@ int64 UOdinDecoder::GetActiveChannelMask() const
     return odin_decoder_get_active_channels(this->GetNativeHandle());
 }
 
+FOdinDecoderStats UOdinDecoder::GetStats() const
+{
+    TRACE_CPUPROFILER_EVENT_SCOPE(UOdinDecoder::GetStats);
+
+    OdinDecoderStats Stats  = {};
+    const auto       Result = odin_decoder_get_stats(this->GetNativeHandle(), &Stats);
+    if (Result != OdinError::ODIN_ERROR_SUCCESS) {
+        FOdinModule::LogErrorCode("Aborting GetStats due to invalid odin_decoder_get_stats call: %s", Result);
+        return FOdinDecoderStats();
+    }
+    return FOdinDecoderStats(Stats);
+}
+
 TArray<FOdinPosition> UOdinDecoder::GetPositions(FOdinChannelMask channelMask) const
 {
     TRACE_CPUPROFILER_EVENT_SCOPE(UOdinDecoder::GetPositions);
