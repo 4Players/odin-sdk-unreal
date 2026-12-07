@@ -60,6 +60,10 @@ void FOdinAudioPushDataThread::PushAudioToEncoder(OdinEncoder* TargetEncoder, TA
         ODIN_LOG(Error, "Tried pushing audio to null encoder");
         return;
     }
+    // the thread starts with the first linked encoder; until then nothing takes the audio and the queue would only grow
+    if (!bIsRunning) {
+        return;
+    }
 
     if (!Audio.IsEmpty()) {
         FOdinEncoderAudioFrame NewFrame{.EncoderHandle = TargetEncoder, .Audio = MoveTemp(Audio)};
