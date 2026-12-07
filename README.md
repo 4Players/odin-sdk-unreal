@@ -6,7 +6,7 @@ ODIN is a versatile cross-platform Software Development Kit (SDK) engineered to 
 
 You can choose between a managed cloud and a self-hosted solution. Let [4Players GmbH](https://www.4players.io/) deal with the setup, administration and bandwidth costs or run our [server software](https://github.com/4Players/odin-server) on your own infrastructure allowing you complete control and customization of your deployment environment.
 
-The ODIN SDK for Unreal enables you to add real-time VoIP communication to your Unreal Engine 4/5 game, thus making it more social and interactive.
+The ODIN SDK for Unreal enables you to add real-time VoIP communication to your Unreal Engine 5 game, thus making it more social and interactive.
 
 [Online Documentation](https://docs.4players.io/voice/unreal/)
 
@@ -22,7 +22,7 @@ The current release of the ODIN Unreal Engine Plugin is shipped with native pre-
 | Android       | :white_check_mark:   | :white_check_mark: |
 | iOS           | :white_check_mark:   | :white_check_mark: |
 
-:information_source: _Support for gaming consoles, such as Sony PlayStation 5 is available upon request._
+:information_source: _Support for gaming consoles, such as Sony PlayStation 5 and Microsoft Xbox Series X|S, is available upon request._
 
 If your project requires support for any additional platform, please [contact us](https://www.4players.io/company/contact_us/).
 
@@ -65,10 +65,6 @@ Join our official Discord server to chat with us directly and become a part of t
 
 [![Join us on Discord](https://docs.4players.io/img/join_discord.png)](https://4np.de/discord)
 
-### Twitter
-
-Have a quick question? Tweet us at [@ODIN4Players](https://twitter.com/ODIN4Players) and we’ll help you resolve any issues.
-
 ### Email
 
-Don’t use Discord or Twitter? Send us an [email](mailto:odin@4players.io) and we’ll get back to you as soon as possible.
+Don’t use Discord? Send us an [email](mailto:odin@4players.io) and we’ll get back to you as soon as possible.
