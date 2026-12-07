@@ -89,6 +89,12 @@ class ODIN_API UOdinSocket : public UObject
     UFUNCTION(BlueprintCallable, BlueprintPure, meta = (DisplayName = "Get Socket Info", ToolTip = "Gets additional socket info"),
               Category = "Odin|Socket|Info")
     FOdinSocketInfo GetSocketInfo();
+
+    /**
+     * The socket info as last retrieved, without querying the native socket; kind, direction, remote peer and label never change.
+     */
+    const FOdinSocketInfo& GetLastSocketInfo() const
+    { return Info; }
     /**
      * Sends an arbitrary message to the server.
      * @param Message   byte array

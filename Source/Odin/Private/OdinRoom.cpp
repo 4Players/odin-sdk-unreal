@@ -992,7 +992,8 @@ void UOdinRoom::RemoveSocketsForPeer(const int64 PeerId)
             // sockets stay open, since the native layer reuses their address when a peer with
             // the recycled id opens its sockets; only the wrapper is released and a fresh one is
             // created lazily for the next message
-            if (!Socket->GetSocketInfo().IsInbound) {
+            // the direction is known from the creation; the native socket may be gone already when the room is closing
+            if (!Socket->GetLastSocketInfo().IsInbound) {
                 Socket->ResetSocket();
             }
             It.RemoveCurrent();
